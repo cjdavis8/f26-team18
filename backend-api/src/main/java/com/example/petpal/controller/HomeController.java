@@ -142,7 +142,7 @@ public class HomeController {
         return "redirect:/";
     }
 
-    // --- Database-Backed Authentication Endpoints ---
+    // Backend Endpoints for database
 
     @PostMapping("/provider/login")
     public String loginProvider(@RequestParam String email,
@@ -190,7 +190,7 @@ public class HomeController {
     public String viewServicesAndProviders(Model model) {
         List<Provider> providers = providerService.getAllProviders();
         model.addAttribute("providers", providers);
-        return "provider/services"; // Matches templates/provider/services.ftlh
+        return "provider/services"; 
     }
 
     @GetMapping("/providers/{id}")
