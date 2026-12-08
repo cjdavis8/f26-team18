@@ -2,12 +2,20 @@ package com.example.petpal.controller;
 
 import com.example.petpal.model.Provider;
 import com.example.petpal.model.Review;
+import com.example.petpal.model.ReviewReply;
 import com.example.petpal.repository.CustomerRepository;
 import com.example.petpal.repository.ProviderRepository;
+import com.example.petpal.repository.ReviewReplyRepository;
 import com.example.petpal.repository.ReviewRepository;
-import com.example.petpal.service.ProviderService;
+import com.example.petpal.service.*;
+import com.example.petpal.mvc.*;
+import com.example.petpal.dto.BookingServiceResponse;
+import com.example.petpal.dto.CustomerRegistrationRequest;
+import com.example.petpal.dto.CustomerResponse;
+import com.example.petpal.entity.*;
 
 import jakarta.servlet.http.HttpSession; // Use javax.servlet.http.HttpSession if on Spring Boot 2.x
+import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -17,20 +25,38 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Optional;
 import java.util.List;
 
 @Controller
 public class HomeController {
 
-    // Repository and service injections
-    
-    @Autowired
-    private ProviderRepository ProviderRepository;
+    private final ProviderRepository providerRepository;
+    private final CustomerRepository customerRepository;
+    private final ProviderService providerService;
+    private final CustomerService customerService;
+    private final BookingService bookingService;
+    private final ReviewRepository reviewRepository;
+    private final ReviewReplyRepository reviewReplyRepository;
 
-    @Autowired
-    private ProviderService providerService;
+    public HomeController(ProviderRepository providerRepository,
+                          CustomerRepository customerRepository,
+                          ProviderService providerService,
+                          CustomerService customerService,
+                          BookingService bookingService,
+                          ReviewRepository reviewRepository,
+                          ReviewReplyRepository reviewReplyRepository) {
+        this.providerRepository = providerRepository;
+        this.customerRepository = customerRepository;
+        this.providerService = providerService;
+        this.customerService = customerService;
+        this.bookingService = bookingService;
+        this.reviewRepository = reviewRepository;
+        this.reviewReplyRepository = reviewReplyRepository;
+    }
 
     @GetMapping("/")
     public String home() {
@@ -47,6 +73,15 @@ public class HomeController {
         return "customer/register";
     }
 
+    @PostMapping("/customer/register")
+    public String createCustomer(@Valid CustomerRegistrationRequest request, HttpSession session) {
+        CustomerResponse customer = customerService.register(request);
+        session.setAttribute("userId", customer.id());
+        session.setAttribute("userRole", "customer");
+        session.setAttribute("loggedInCustomer", customer);
+        return "redirect:/customer/dashboard";
+    }
+
     @GetMapping("/provider/register")
     public String showProviderRegister() {
         return "provider/register";
@@ -54,53 +89,102 @@ public class HomeController {
 
     @GetMapping("/provider/dashboard")
     public String showProviderDashboard(HttpSession session, Model model) {
-    Provider provider = (Provider) session.getAttribute("loggedInProvider");
-    
-    if (provider == null) {
-        return "redirect:/login";
+        Provider provider = (Provider) session.getAttribute("loggedInProvider");
+
+        if (provider == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("provider", provider);
+        model.addAttribute("isLoggedIn", true);
+        return "provider/dashboard";
     }
 
-    model.addAttribute("provider", provider);
-    model.addAttribute("isLoggedIn", true); // <--- Add this flag
-    return "provider/dashboard";
-}
+    @Autowired
+    private BookingService BookingService;
 
-    // Logout button mapping
-@PostMapping("/logout")
+    @GetMapping("/provider/appointments")
+    public String showProviderAppointments(HttpSession session, Model model) {
+        Provider provider = (Provider) session.getAttribute("loggedInProvider");
+        if (provider == null) {
+            return "redirect:/login";
+        }
+
+        List<BookingServiceResponse> appointments = bookingService.listForProvider(provider.getId());
+        model.addAttribute("provider", provider);
+        model.addAttribute("appointments", appointments);
+        model.addAttribute("isLoggedIn", true);
+        return "provider/appointments"; // templates/provider/appointments.ftlh
+    }
+
+    @PostMapping("/provider/appointments/{bookingId}/complete")
+    public String completeProviderAppointment(@PathVariable Long bookingId,
+                                              HttpSession session,
+                                              RedirectAttributes redirectAttributes) {
+        Provider provider = (Provider) session.getAttribute("loggedInProvider");
+
+        if (provider == null) {
+            return "redirect:/login";
+        }
+
+        try {
+            bookingService.markCompleted(provider.getId(), bookingId);
+            redirectAttributes.addFlashAttribute("message", "Appointment marked as completed.");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/provider/appointments";
+    }
+
+    @PostMapping("/logout")
     public String logout(HttpSession session) {
-        session.invalidate(); 
+        session.invalidate();
         return "redirect:/";
     }
 
     // Backend Endpoints for database
 
     @PostMapping("/provider/login")
-public String loginProvider(@RequestParam String email, 
-                            @RequestParam String password, 
-                            HttpSession session,
-                            RedirectAttributes redirectAttributes) {
-    Optional<Provider> providerOpt = ProviderRepository.findByEmail(email);
+    public String loginProvider(@RequestParam String email,
+                                @RequestParam String password,
+                                HttpSession session,
+                                RedirectAttributes redirectAttributes) {
+        Optional<Provider> providerOpt = providerRepository.findByEmail(email);
 
-    if (providerOpt.isPresent()) {
-        Provider provider = providerOpt.get();
-        if (provider.getPassword().equals(password)) {
-            // Save provider in session upon successful login
-            session.setAttribute("loggedInProvider", provider);
-            return "redirect:/provider/dashboard";
+        if (providerOpt.isPresent()) {
+            Provider provider = providerOpt.get();
+            if (provider.getPassword().equals(password)) {
+                session.setAttribute("loggedInProvider", provider);
+                session.setAttribute("userId", provider.getId());
+                session.setAttribute("userRole", "provider");
+                return "redirect:/provider/dashboard";
+            }
         }
+
+        redirectAttributes.addFlashAttribute("error", "Invalid email or password for service provider account.");
+        return "redirect:/login";
     }
 
-    // Login Error
-    redirectAttributes.addFlashAttribute("error", "Invalid email or password for service provider account.");
-    return "redirect:/login";
-}
+    @PostMapping("/customer/login")
+    public String loginCustomer(@RequestParam String email,
+                                @RequestParam String password,
+                                HttpSession session,
+                                RedirectAttributes redirectAttributes) {
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
 
-    // Shows Services of Provider
-    public HomeController(ProviderService providerService) {
-        this.providerService = providerService;
+        if (customerOpt.isPresent()) {
+            Customer customer = customerOpt.get();
+            if (customer.getPassword().equals(password)) {
+                session.setAttribute("loggedInCustomer", customer);
+                session.setAttribute("userId", customer.getId());
+                session.setAttribute("userRole", "customer");
+                return "redirect:/customer/dashboard";
+            }
+        }
+
+        redirectAttributes.addFlashAttribute("error", "Invalid email or password for customer account.");
+        return "redirect:/login";
     }
-
-    // Mappings for services and providers
 
     @GetMapping("/services")
     public String viewServicesAndProviders(Model model) {
@@ -109,19 +193,31 @@ public String loginProvider(@RequestParam String email,
         return "provider/services"; 
     }
 
-    @Autowired
-    private ReviewRepository reviewRepository;
-
     @GetMapping("/providers/{id}")
-    public String viewProviderProfile(@PathVariable Long id, Model model) {
-        Provider provider = providerService.getProviderById(id);
-        
-        // Fetch reviews for the provider
-        List<Review> reviews = reviewRepository.findByProviderIdWithReplies(id);
-        
-        model.addAttribute("provider", provider);
-        model.addAttribute("reviews", reviews);
-        return "provider/provider";
-    }
+public String viewProviderProfile(@PathVariable Long id, HttpSession session, Model model) {
+    Provider provider = providerService.getProviderById(id);
+    List<Review> reviews = reviewRepository.findByProviderIdWithReplies(id);
+
+    Provider loggedInProvider = (Provider) session.getAttribute("loggedInProvider");
+    boolean isOwner = loggedInProvider != null
+            && provider.getId() != null
+            && loggedInProvider.getId().equals(provider.getId());
+
+    model.addAttribute("provider", provider);
+    model.addAttribute("reviews", reviews);
+    model.addAttribute("loggedInProvider", loggedInProvider);
+    model.addAttribute("isOwner", isOwner);
+    return "provider/provider";
+}
+
+@GetMapping("/about")
+public String aboutPage() {
+    return "about";
+}
+
+@GetMapping("/help")
+public String helpPage() {
+    return "help";
+}
 
 }

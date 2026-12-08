@@ -1,0 +1,93 @@
+package com.example.petpal.mvc;
+
+
+import com.example.petpal.dto.*;
+import com.example.petpal.repository.*;
+import com.example.petpal.entity.*;
+import com.example.petpal.service.*;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+import java.util.Optional;
+
+@Controller
+@RequestMapping("/customer")
+public class CustomerUiController {
+
+    private final CustomerService customerService;
+    private final PetService petService;
+    private final BookingService bookingService;
+    private final CustomerRepository customerRepository;
+
+    public CustomerUiController(
+            CustomerService customerService,
+            PetService petService,
+            BookingService bookingService,
+            CustomerRepository customerRepository) {
+        this.customerService = customerService;
+        this.petService = petService;
+        this.bookingService = bookingService;
+        this.customerRepository = customerRepository;
+    }
+
+
+    @GetMapping("/dashboard")
+    public String dashboard(HttpSession session, Model model) {
+        Long customerId = UiSession.requireId(session, "customer");
+        model.addAttribute("customer", customerService.getProfile(customerId));
+        model.addAttribute("bookings", bookingService.listForCustomer(customerId));
+        //model.addAttribute("bookings", List.of());    // testing purposes
+        return "customer/dashboard";
+    }
+
+    @GetMapping("/profile")
+    public String profile(HttpSession session, Model model) {
+        model.addAttribute("customer",
+                customerService.getProfile(UiSession.requireId(session, "customer")));
+        return "customer/profile";
+    }
+
+    @GetMapping("/edit-details")
+    public String editDetails(HttpSession session, Model model) {
+        model.addAttribute("customer",
+                customerService.getProfile(UiSession.requireId(session, "customer")));
+        return "customer/edit-details";
+    }
+
+    @PostMapping("/edit-details")
+    public String updateDetails(HttpSession session, @Valid CustomerUpdateRequest request) {
+        customerService.updateProfile(
+        UiSession.requireId(session, "customer"), request);
+        return "redirect:/customer/profile";
+    }
+
+    @GetMapping("/add-pet")
+    public String showAddPetForm(HttpSession session, Model model) {
+        Long customerId = UiSession.requireId(session, "customer");
+        model.addAttribute("customer", customerService.getProfile(customerId));
+        return "customer/add-pet";
+    }
+
+    @PostMapping("/add-pet")
+    public String addPet(HttpSession session, @Valid PetRegistrationRequest request, @SessionAttribute("loggedInCustomer") Customer customer) {
+        petService.register(customer, request);
+        return "redirect:/customer/profile";
+    }
+
+
+/** 
+    @GetMapping("/pets/{petId}")
+    public String petProfile(@PathVariable Long petId, Model model) {
+        Pet pet = petService.PetResponse();
+        model.addAttribute("pet", pet);
+        return "customer/pets/{petId}/pet-profile";
+    }
+        */
+
+
+}
