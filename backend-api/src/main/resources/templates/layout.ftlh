@@ -32,7 +32,16 @@
         </div>
         <div class="header-right">
             <#if Session["loggedInProvider"]?? || (isLoggedIn!false)>
+<<<<<<< Updated upstream
                 <a href="/provider/dashboard"><button class="heaer-button">Dashboard</button></a>
+=======
+                <form action="/provider/dashboard" method="GET" style="display: inline;">
+                <button type="submit" class="header-button" style="background-color: #eee7e7; color: black;">Dashboard</button>
+            </form>
+                <form action="/provider/appointments" method="GET" style="display: inline;">
+                <button type="submit" class="header-button" style="background-color: #eee7e7; color: black;">Appointments</button>
+                </form>
+>>>>>>> Stashed changes
                 <form action="/logout" method="POST" style="display: inline;">
                     <button type="submit" class="header-button" style="background-color: #d9534f; color: white;">Logout</button>
                 </form>

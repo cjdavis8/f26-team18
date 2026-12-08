@@ -79,55 +79,6 @@
         </ul>
       </div>
       
-      <section id="schedule-section" class="profile-content card p-3">
-        <h2>Schedule Appointment</h2>
-        <form id="appointmentForm">
-          <!-- Client Details -->
-          <div class="mb-3">
-            <label for="name" class="form-label">Your Name:</label>
-            <input type="text" id="name" name="name" class="form-control" placeholder="Jane Doe" required>
-          </div>
-          
-          <div class="mb-3">
-            <label for="email" class="form-label">Email Address:</label>
-            <input type="email" id="email" name="email" class="form-control" placeholder="jane@example.com" required>
-          </div>
-
-          <!-- Service Selection -->
-          <div class="mb-3">
-            <label for="service" class="form-label">Select Service:</label>
-            <select id="service" name="service" class="form-select" required>
-              <option value="" disabled selected>Choose a service...</option>
-              <#if provider.servicesOffered??>
-                <#list provider.servicesOffered as serviceKey, isOffered>
-                  <#if isOffered>
-                    <option value="${serviceKey}">${serviceKey?replace('_', ' ')?capitalize}</option>
-                  </#if>
-                </#list>
-              </#if>
-            </select>
-          </div>
-
-          <!-- Preferred Date & Time -->
-          <div class="mb-3">
-            <label for="date" class="form-label">Preferred Date:</label>
-            <input type="date" id="date" name="date" class="form-control" required>
-          </div>
-
-          <div class="mb-3">
-            <label for="time" class="form-label">Preferred Time:</label>
-            <input type="time" id="time" name="time" class="form-control" required>
-          </div>
-
-          <!-- Additional Pet Details -->
-          <div class="mb-3">
-            <label for="notes" class="form-label">Pet Name & Special Instructions:</label>
-            <textarea id="notes" name="notes" class="form-control" rows="2" placeholder="e.g., Max (Golden Retriever), needs gentle shampoo"></textarea>
-          </div>
-
-          <button type="submit" class="btn btn-success w-100">Submit Request</button>
-        </form>
-      </section>
     </aside>
 
     <!-- Right Side: DESCRIPTIONS -->
@@ -179,6 +130,7 @@
               <span class="review-date text-muted small">Reviewed on ${review.reviewDate!''}</span>
             </#if>
 
+<<<<<<< Updated upstream
             <!-- Display Provider Replies -->
             <#if review.replies?? && review.replies?has_content>
               <div class="mt-3 ps-3 border-start border-success bg-light p-2 rounded">
@@ -186,8 +138,58 @@
                   <div class="small">
                     <strong class="text-success">Response from Provider:</strong> 
                     <p class="mb-0 text-muted">${reply.comment! ''}</p>
+=======
+            <!-- Display Provider Replies if they exist -->
+            <div id="replies-for-${review.id}" class="mt-3 <#if !(review.replies?? && review.replies?has_content)>d-none</#if>">
+              <div class="ps-3 border-start border-success bg-light p-2 rounded">
+                <#if review.replies?? && review.replies?has_content>
+                  <#list review.replies as reply>
+                    <div class="small mb-1">
+                      <strong class="text-success">Response from Provider:</strong>
+                      <p class="mb-0 text-muted">${reply.comment! ''}</p>
+                    </div>
+                  </#list>
+                </#if>
+              </div>
+            </div>
+
+            <#if (isOwner!false)>
+              <div class="mt-3">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-success"
+                  onclick="toggleReplyForm(${review.id})"
+                >
+                  Reply to Review
+                </button>
+
+                <form
+                  id="reply-form-${review.id}"
+                  class="mt-2 d-none"
+                  onsubmit="submitReviewReply(event, ${review.id})"
+                >
+                  <div class="mb-2">
+                    <textarea
+                      id="reply-comment-${review.id}"
+                      class="form-control form-control-sm"
+                      rows="2"
+                      placeholder="Write your response to this review..."
+                      required
+                    ></textarea>
+>>>>>>> Stashed changes
                   </div>
-                </#list>
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-success">Post Reply</button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary"
+                      onclick="toggleReplyForm(${review.id})"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  <div id="reply-error-${review.id}" class="text-danger small mt-1 d-none"></div>
+                </form>
               </div>
             </#if>
           </div>
@@ -201,4 +203,71 @@
   </section>
 
 </div>
+
+<script>
+  function toggleReplyForm(reviewId) {
+    const form = document.getElementById('reply-form-' + reviewId);
+    if (form) {
+      form.classList.toggle("d-none");
+    }
+  }
+
+  async function submitReviewReply(event, reviewId) {
+    event.preventDefault();
+
+    const textarea = document.getElementById('reply-comment-' + reviewId);
+    const errorEl = document.getElementById('reply-error-' + reviewId);
+    const comment = textarea.value.trim();
+
+    errorEl.classList.add("d-none");
+    errorEl.textContent = "";
+
+    if (!comment) {
+      errorEl.textContent = "Please enter a reply before posting.";
+      errorEl.classList.remove("d-none");
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/reviews/' + reviewId + '/replies', {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ comment: comment })
+      });
+
+      if (!response.ok) {
+        throw new Error("Request failed (" + response.status + ")");
+      }
+
+      const savedReply = await response.json();
+      const container = document.getElementById('replies-for-' + reviewId);
+      const box = container.querySelector(".border-start");
+
+      const replyDiv = document.createElement("div");
+      replyDiv.className = "small mb-1";
+
+      const label = document.createElement("strong");
+      label.className = "text-success";
+      label.textContent = "Response from Provider: ";
+
+      const text = document.createElement("p");
+      text.className = "mb-0 text-muted";
+      text.textContent = savedReply.comment || comment;
+
+      replyDiv.appendChild(label);
+      replyDiv.appendChild(text);
+      box.appendChild(replyDiv);
+      container.classList.remove("d-none");
+
+      textarea.value = "";
+      toggleReplyForm(reviewId);
+    } catch (err) {
+      errorEl.textContent = "Could not post reply. Please make sure you are logged in as this provider.";
+      errorEl.classList.remove("d-none");
+    }
+  }
+</script>
+
 </@l.layout>

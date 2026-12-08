@@ -2,6 +2,9 @@ package com.example.petpal.controller;
 
 import com.example.petpal.model.Provider;
 import com.example.petpal.service.ProviderService;
+
+import jakarta.servlet.http.HttpSession;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -53,4 +56,5 @@ public class ProviderController {
         providerService.deleteProvider(id);
         return ResponseEntity.noContent().build();
     }
+    
 }
