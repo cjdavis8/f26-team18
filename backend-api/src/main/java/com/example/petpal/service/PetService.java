@@ -49,7 +49,7 @@ public class PetService {
         return PetResponse.from(petRepository.save(pet));
     }
 
-    private Pet findPet(Long petId) {
+    public Pet findPet(Long petId) {
         return petRepository.findById(petId)
                 .orElseThrow(() -> new NotFoundException("Pet " + petId + " was not found."));
     }

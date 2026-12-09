@@ -80,14 +80,14 @@ public class CustomerUiController {
     }
 
 
-/** 
+
     @GetMapping("/pets/{petId}")
     public String petProfile(@PathVariable Long petId, Model model) {
-        Pet pet = petService.PetResponse();
+        Pet pet = petService.findPet(petId);
         model.addAttribute("pet", pet);
         return "customer/pets/{petId}/pet-profile";
     }
-        */
+
 
 
 }
