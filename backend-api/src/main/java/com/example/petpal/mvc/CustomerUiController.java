@@ -80,12 +80,25 @@ public class CustomerUiController {
     }
 
 
-
     @GetMapping("/pets/{petId}/profile")
-    public String petProfile(@PathVariable Long petId, Model model) {
-        Pet pet = petService.findPet(petId);
-        model.addAttribute("pet", pet);
-        return "customer/pets/{petId}/profile";
+    public String petProfile(HttpSession session, @PathVariable Long petId, Model model) {
+        Long customerId = UiSession.requireId(session, "customer");
+        model.addAttribute("pet", petService.getOwnedProfile(customerId, petId));
+        return "customer/pet-profile";
+    }
+
+    @GetMapping("/pets/{petId}/edit")
+    public String showEditPetForm(HttpSession session, @PathVariable Long petId, Model model) {
+        Long customerId = UiSession.requireId(session, "customer");
+        model.addAttribute("pet", petService.getOwnedProfile(customerId, petId));
+        return "customer/edit-pet";
+    }
+
+    @PostMapping("/pets/{petId}/edit")
+    public String updatePet(HttpSession session, @PathVariable Long petId, @Valid PetUpdateRequest request) {
+        Long customerId = UiSession.requireId(session, "customer");
+        petService.updateOwnedProfile(customerId, petId, request);
+        return "redirect:/customer/pets/" + petId + "/profile";
     }
 
     @PostMapping("/pets/{petId}/delete")

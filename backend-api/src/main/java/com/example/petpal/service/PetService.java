@@ -56,6 +56,28 @@ public class PetService {
                 .orElseThrow(() -> new NotFoundException("Pet " + petId + " was not found."));
     }
 
+    private Pet findOwnedPet(Long customerId, Long petId) {
+        Pet pet = findPet(petId);
+        if (!pet.getCustomer().getId().equals(customerId)) {
+            throw new NotFoundException("Pet " + petId + " was not found.");
+        }
+        return pet;
+    }
+
+
+     @Transactional(readOnly = true)
+    public PetResponse getOwnedProfile(Long customerId, Long petId) {
+        return PetResponse.from(findOwnedPet(customerId, petId));
+    }
+
+    public PetResponse updateOwnedProfile(Long customerId, Long petId, PetUpdateRequest request) {
+        Pet pet = findOwnedPet(customerId, petId);
+        pet.setName(request.name().trim());
+        pet.setBreed(request.breed().trim());
+        pet.setAge(request.age());
+        pet.setWeight(request.weight());
+        return PetResponse.from(petRepository.save(pet));
+    }
         public void delete(Long customerId, Long petId) {
         Pet pet = findPet(petId);
         // check if the customer owns the pet
