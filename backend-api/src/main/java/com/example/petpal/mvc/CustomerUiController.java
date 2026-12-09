@@ -88,6 +88,13 @@ public class CustomerUiController {
         return "customer/pets/{petId}/profile";
     }
 
+    @PostMapping("/pets/{petId}/delete")
+    public String deletePet(HttpSession session, @PathVariable Long petId) {
+    Long customerId = UiSession.requireId(session, "customer");
+    petService.delete(customerId, petId);
+    return "redirect:/customer/profile";
+}
+
 
 
 }

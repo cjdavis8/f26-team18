@@ -15,6 +15,8 @@ public interface ServiceBookingRepository extends JpaRepository<ServiceBooking, 
 
     List<ServiceBooking> findAllByServiceEntity_Provider_IdOrderByIdDesc(Long providerId);
 
+    boolean existsByPetId(Long petId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select booking from ServiceBooking booking "
             + "where booking.id = :id")
