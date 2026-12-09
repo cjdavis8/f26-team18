@@ -11,10 +11,10 @@
             <h2> Welcome, ${customer.name()}!</h2>
         </div>
 
-        <!-- UPCOMING BOOKINGS -->
-        <h2>Upcoming Bookings</h2>
-        <#if upcomingBookings?has_content>
-          <#list upcomingBookings as booking>
+        <!-- BOOKINGS -->
+        <h2> Bookings</h2>
+        <#if bookings?has_content>
+          <#list bookings as booking>
             <div class="booking-item">
                 <div class="session-header">
                     <div>
@@ -36,37 +36,7 @@
             </div>
           </#list>
         <#else>
-          <p class="text-muted">You have no upcoming bookings.</p>
-        </#if>
-
-        <!-- COMPLETED BOOKINGS -->
-        <h2 style="margin-top: 2rem;">Completed Bookings</h2>
-        <#if completedBookings?has_content>
-          <#list completedBookings as booking>
-            <div class="booking-item">
-                <div class="session-header">
-                    <div>
-                        <div class="booking-provider"><b>Provider</b> ${booking.providerName()}</div>
-                        <div class="booking-service"><b>Service</b> ${booking.serviceName()}</div>
-                        <div class="booking-pet"><b>Pet</b> ${booking.petName()}</div>
-                    </div>
-                </div>
-                <div class="session-details">
-                    <div class="detail-item"><span class="detail-label"><b>Start Date &amp; Time:</b></span> ${booking.startTimeDisplay()}</div>
-                    <div class="detail-item"><span class="detail-label"><b>End Date &amp; Time:</b></span> ${booking.endTimeDisplay()}</div>
-                    <div class="detail-item"><span class="detail-label"><b>Price</b></span> ${booking.servicePrice()!"Price Undefined"}</div>
-                </div>
-                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
-                    <#if booking.reviewed()>
-                        <button class="btn btn-light" disabled>Review Submitted</button>
-                    <#else>
-                        <a class="btn btn-success" href="/customer/bookings/${booking.id()?c}/review">Leave a Review</a>
-                    </#if>
-                </div>
-            </div>
-          </#list>
-        <#else>
-          <p class="text-muted">You have no completed bookings.</p>
+          <p class="text-muted">You have no bookings.</p>
         </#if>
                        
         <p style="font-size: xx-large; text-align: center; font-weight: bold;">Find Services</p>
