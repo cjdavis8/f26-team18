@@ -44,7 +44,8 @@ public class ReviewService {
                 .stream().map(ReviewResponse::from).toList();
     }
 
-public ReviewResponse create(Long customerId, Long bookingId, ReviewRequest request) {
+    @Transactional
+    public ReviewResponse create(Long customerId, Long bookingId, ReviewRequest request) {
          ServiceBooking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new NotFoundException(
                         "Training booking " + bookingId + " was not found."));
@@ -65,8 +66,12 @@ public ReviewResponse create(Long customerId, Long bookingId, ReviewRequest requ
         review.setProvider(booking.getServiceEntity().getProvider());
         review.setRating(request.rating());
         review.setComment(request.comments());
-        booking.setReview(review);
-        return ReviewResponse.from(reviewRepository.save(review));
+        review.setReviewDate(LocalDateTime.now());
+        Review saved = reviewRepository.save(review);
+        // service_bookings owns the FK to the review, so link it after the review has an id.
+        booking.setReview(saved);
+        bookingRepository.save(booking);
+        return ReviewResponse.from(saved);
     }
 
     @Transactional(readOnly = true)

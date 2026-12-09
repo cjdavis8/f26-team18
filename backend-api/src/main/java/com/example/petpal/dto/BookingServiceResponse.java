@@ -21,7 +21,8 @@ public record BookingServiceResponse(
         String providerName,
         Long timeslotId,
         LocalDateTime startTime,
-        LocalDateTime endTime
+        LocalDateTime endTime,
+        boolean reviewed
     ) {
 
     public static BookingServiceResponse from(ServiceBooking booking) {
@@ -36,7 +37,8 @@ public record BookingServiceResponse(
                 booking.getServiceEntity().getProvider().getName(),
                 booking.getTimeslot() == null ? null : booking.getTimeslot().getId(),
                 booking.getTimeslot() == null ? null : booking.getTimeslot().getStartTime(), 
-                booking.getTimeslot() == null ? null : booking.getTimeslot().getEndTime());
+                booking.getTimeslot() == null ? null : booking.getTimeslot().getEndTime(),
+                booking.getReview() != null);
     }
 
     private static final DateTimeFormatter DISPLAY_DATE_TIME =

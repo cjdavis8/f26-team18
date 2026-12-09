@@ -71,9 +71,12 @@ public class BookingService {
         ensureCustomerOwns(booking, customerId);
         ensureBooked(booking);
         booking.setStatus("CANCELLED");
-        Timeslot timeslot = lockTimeslot(booking.getTimeslot().getId());
-        timeslot.setIsAvailable(true);
-        booking.setTimeslot(null);
+        // Bookings made without a timeslot have nothing to release.
+        if (booking.getTimeslot() != null) {
+            Timeslot timeslot = lockTimeslot(booking.getTimeslot().getId());
+            timeslot.setIsAvailable(true);
+            booking.setTimeslot(null);
+        }
         return BookingServiceResponse.from(bookingRepository.save(booking));
     }
 
@@ -104,6 +107,14 @@ public class BookingService {
             throw new ConflictException("Notes cannot be updated for a cancelled booking.");
         }
         return BookingServiceResponse.from(bookingRepository.save(booking));
+    }
+
+    @Transactional(readOnly = true)
+    public BookingServiceResponse getForCustomer(Long customerId, Long bookingId) {
+        ServiceBooking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Service booking " + bookingId + " was not found."));
+        ensureCustomerOwns(booking, customerId);
+        return BookingServiceResponse.from(booking);
     }
 
     private void ensureBookable(Timeslot timeslot) {

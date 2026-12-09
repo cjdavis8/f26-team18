@@ -23,15 +23,18 @@ public class CustomerUiController {
     private final PetService petService;
     private final BookingService bookingService;
     private final CustomerRepository customerRepository;
+    private final ReviewService reviewService;
 
     public CustomerUiController(
             CustomerService customerService,
             PetService petService,
             BookingService bookingService,
+            ReviewService reviewService,
             CustomerRepository customerRepository) {
         this.customerService = customerService;
         this.petService = petService;
         this.bookingService = bookingService;
+        this.reviewService = reviewService;
         this.customerRepository = customerRepository;
     }
 
@@ -106,7 +109,34 @@ public class CustomerUiController {
     Long customerId = UiSession.requireId(session, "customer");
     petService.delete(customerId, petId);
     return "redirect:/customer/profile";
-}
+    }
+
+
+    @PostMapping("/bookings/{bookingId}/cancel")
+    public String cancelBooking(HttpSession session, @PathVariable Long bookingId) {
+        Long customerId = UiSession.requireId(session, "customer");
+        bookingService.cancel(customerId, bookingId);
+        return "redirect:/customer/dashboard";
+    }
+
+    @GetMapping("/bookings/{bookingId}/review")
+    public String showReviewForm(HttpSession session, @PathVariable Long bookingId, Model model) {
+        Long customerId = UiSession.requireId(session, "customer");
+        BookingServiceResponse booking = bookingService.getForCustomer(customerId, bookingId);
+        // check if the service is both completed and unreviewed
+        if (!"COMPLETED".equalsIgnoreCase(booking.status()) || booking.reviewed()) {
+            return "redirect:/customer/dashboard";
+        }
+        model.addAttribute("booking", booking);
+        return "customer/leave-review";
+    }
+
+    @PostMapping("/bookings/{bookingId}/review")
+    public String submitReview(HttpSession session, @PathVariable Long bookingId, @Valid ReviewRequest request) {
+        Long customerId = UiSession.requireId(session, "customer");
+        reviewService.create(customerId, bookingId, request);
+        return "redirect:/customer/dashboard";
+    }
 
 
 
