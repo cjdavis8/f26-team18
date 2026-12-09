@@ -51,6 +51,7 @@ public class BookingService {
         return BookingServiceResponse.from(bookingRepository.save(booking));
     }
 
+    // all bookings
     @Transactional(readOnly = true)
     public List<BookingServiceResponse> listForCustomer(Long customerId) {
         if (!customerRepository.existsById(customerId)) {
@@ -58,6 +59,26 @@ public class BookingService {
         }
         return bookingRepository.findAllByCustomerIdOrderByIdDesc(customerId)
                 .stream().map(BookingServiceResponse::from).toList();
+    }
+
+    // only completed bookings
+    @Transactional(readOnly = true)
+    public List<BookingServiceResponse> listPastForCustomer(Long customerId) {
+        LocalDateTime now = LocalDateTime.now();
+        return listForCustomer(customerId).stream()
+                .filter(b -> !"CANCELLED".equalsIgnoreCase(b.status()))
+                .filter(b -> b.endTime() != null && b.endTime().isBefore(now))
+                .toList();
+    }
+
+    // only upcoming bookings
+    @Transactional(readOnly = true)
+    public List<BookingServiceResponse> listUpcomingForCustomer(Long customerId) {
+        LocalDateTime now = LocalDateTime.now();
+        return listForCustomer(customerId).stream()
+                .filter(b -> !"CANCELLED".equalsIgnoreCase(b.status()))
+                .filter(b -> b.endTime() != null && b.endTime().isAfter(now))
+                .toList();
     }
 
     @Transactional(readOnly = true)
