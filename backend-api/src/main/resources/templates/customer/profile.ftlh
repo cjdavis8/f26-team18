@@ -58,7 +58,7 @@
                     <div class = "pets-container" style="padding:1rem;">
                         <div class="pets-block" onclick="location.href='/customer/pets/${pet.id}/profile';" style="cursor: pointer;">
                             <h3>${pet.name}</h3>
-                            <img src="../images/tachanka.jpg" alt="${pet.name}" class="pet-image" style="margin-bottom:.5rem"><br>
+                            <img src="../resources/static/tachanka.jpg" alt="${pet.name}" class="pet-image" style="margin-bottom:.5rem"><br>
                         </div>
                         
                         </div>

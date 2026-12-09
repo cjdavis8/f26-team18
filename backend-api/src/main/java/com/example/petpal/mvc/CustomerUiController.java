@@ -85,7 +85,7 @@ public class CustomerUiController {
     public String petProfile(@PathVariable Long petId, Model model) {
         Pet pet = petService.findPet(petId);
         model.addAttribute("pet", pet);
-        return "customer/pets/{petId}/pet-profile";
+        return "customer/pets/{petId}/profile";
     }
 
 
