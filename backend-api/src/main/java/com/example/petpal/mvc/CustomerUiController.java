@@ -152,7 +152,7 @@ public class CustomerUiController {
         UiSession.requireId(session, "customer");
         Provider provider = providerService.getProviderById(providerId);
         List<Review> reviews = reviewRepository.findByProviderIdWithReplies(providerId);
-        model.addAttribute("provider", provider);
+        model.addAttribute("providers", provider);
         model.addAttribute("reviews", reviews);
         return "provider/provider";
     }
