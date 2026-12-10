@@ -43,15 +43,34 @@ public class BookingService {
                         "Service " + request.serviceEntityId() + " was not found."));
 
 
+        // Customers may only book for their own pets.
+        if (!pet.getCustomer().getId().equals(customerId)) {
+            throw new NotFoundException("Pet " + petId + " was not found.");
+        }
+
+        Timeslot timeslot = lockTimeslot(request.timeslotId());
+        ensureBookable(timeslot);
+        if (serviceEntity.getProvider() == null
+                || !serviceEntity.getProvider().getId().equals(timeslot.getProvider().getId())) {
+            throw new BadRequestException("The selected service and timeslot belong to different providers.");
+        }
+
         ServiceBooking booking = new ServiceBooking();
         booking.setPet(pet);
         booking.setCustomer(customer);
         booking.setServiceEntity(serviceEntity);
         booking.setStatus("BOOKED");
+        booking.setTimeslot(timeslot);
+        timeslot.setIsAvailable(false);
         return BookingServiceResponse.from(bookingRepository.save(booking));
     }
 
-    // all bookings
+    @Transactional(readOnly = true)
+    public List<TimeslotResponse> listAvailableTimeslots(Long providerId) {
+        return timeslotRepository.findAvailableForProvider(providerId, LocalDateTime.now())
+                .stream().map(TimeslotResponse::from).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<BookingServiceResponse> listForCustomer(Long customerId) {
         if (!customerRepository.existsById(customerId)) {
@@ -61,7 +80,7 @@ public class BookingService {
                 .stream().map(BookingServiceResponse::from).toList();
     }
 
-    // only completed bookings
+    /** Bookings whose end time is before now (finished sessions). Cancelled and unscheduled bookings are skipped. */
     @Transactional(readOnly = true)
     public List<BookingServiceResponse> listPastForCustomer(Long customerId) {
         LocalDateTime now = LocalDateTime.now();
@@ -71,7 +90,7 @@ public class BookingService {
                 .toList();
     }
 
-    // only upcoming bookings
+    /** Bookings whose end time is after now (not yet finished). Cancelled and unscheduled bookings are skipped. */
     @Transactional(readOnly = true)
     public List<BookingServiceResponse> listUpcomingForCustomer(Long customerId) {
         LocalDateTime now = LocalDateTime.now();
@@ -85,6 +104,14 @@ public class BookingService {
     public List<BookingServiceResponse> listForProvider(Long providerId) {
         return bookingRepository.findAllByServiceEntity_Provider_IdOrderByIdDesc(providerId)
                 .stream().map(BookingServiceResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public BookingServiceResponse getForCustomer(Long customerId, Long bookingId) {
+        ServiceBooking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Service booking " + bookingId + " was not found."));
+        ensureCustomerOwns(booking, customerId);
+        return BookingServiceResponse.from(booking);
     }
 
     public BookingServiceResponse cancel(Long customerId, Long bookingId) {
@@ -128,14 +155,6 @@ public class BookingService {
             throw new ConflictException("Notes cannot be updated for a cancelled booking.");
         }
         return BookingServiceResponse.from(bookingRepository.save(booking));
-    }
-
-    @Transactional(readOnly = true)
-    public BookingServiceResponse getForCustomer(Long customerId, Long bookingId) {
-        ServiceBooking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new NotFoundException("Service booking " + bookingId + " was not found."));
-        ensureCustomerOwns(booking, customerId);
-        return BookingServiceResponse.from(booking);
     }
 
     private void ensureBookable(Timeslot timeslot) {

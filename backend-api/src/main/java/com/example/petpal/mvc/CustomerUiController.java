@@ -3,8 +3,9 @@ package com.example.petpal.mvc;
 
 import com.example.petpal.dto.*;
 import com.example.petpal.repository.*;
+import com.example.petpal.model.Provider;
+import com.example.petpal.model.Review;
 import com.example.petpal.entity.*;
-import com.example.petpal.model.*;
 import com.example.petpal.service.*;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -19,30 +20,33 @@ import java.util.Optional;
 @Controller
 @RequestMapping("/customer")
 public class CustomerUiController {
-
+    
     private final CustomerService customerService;
     private final PetService petService;
     private final BookingService bookingService;
     private final CustomerRepository customerRepository;
     private final ReviewService reviewService;
-    private final ReviewRepository reviewRepository;
     private final ProviderService providerService;
+    private final ReviewRepository reviewRepository;
+    private final ServiceManagementService serviceManagementService;
 
     public CustomerUiController(
             CustomerService customerService,
             PetService petService,
             BookingService bookingService,
-            ReviewService reviewService,
-            ReviewRepository reviewRepository,
             CustomerRepository customerRepository,
-            ProviderService providerService) {
+            ReviewService reviewService,
+            ProviderService providerService,
+            ReviewRepository reviewRepository,
+            ServiceManagementService serviceManagementService) {
         this.customerService = customerService;
         this.petService = petService;
         this.bookingService = bookingService;
-        this.reviewService = reviewService;
-        this.reviewRepository = reviewRepository;
         this.customerRepository = customerRepository;
+        this.reviewService = reviewService;
         this.providerService = providerService;
+        this.reviewRepository = reviewRepository;
+        this.serviceManagementService = serviceManagementService;
     }
 
 
@@ -50,11 +54,48 @@ public class CustomerUiController {
     public String dashboard(HttpSession session, Model model) {
         Long customerId = UiSession.requireId(session, "customer");
         model.addAttribute("customer", customerService.getProfile(customerId));
-        model.addAttribute("bookings", bookingService.listForCustomer(customerId));
-        model.addAttribute("upcomingBookings", bookingService.listUpcomingForCustomer(customerId));
-        model.addAttribute("completedBookings", bookingService.listPastForCustomer(customerId));
+        List<BookingServiceResponse> bookings = bookingService.listForCustomer(customerId);
+        model.addAttribute("upcomingBookings",
+                bookings.stream().filter(b -> "BOOKED".equalsIgnoreCase(b.status())).toList());
+        model.addAttribute("completedBookings",
+                bookings.stream().filter(b -> "COMPLETED".equalsIgnoreCase(b.status())).toList());
         model.addAttribute("providers", providerService.getAllProviders());
         return "customer/dashboard";
+    }
+
+    @GetMapping("/providers/{providerId}")
+    public String viewProvider(HttpSession session, @PathVariable Long providerId, Model model) {
+        UiSession.requireId(session, "customer");
+        Provider provider = providerService.getProviderById(providerId);
+        List<Review> reviews = reviewRepository.findByProviderIdWithReplies(providerId);
+        model.addAttribute("provider", provider);
+        model.addAttribute("reviews", reviews);
+        return "provider/provider";
+    }
+
+    @GetMapping("/providers/{providerId}/book")
+    public String showBookingForm(HttpSession session, @PathVariable Long providerId, Model model) {
+        Long customerId = UiSession.requireId(session, "customer");
+        model.addAttribute("provider", providerService.getProviderById(providerId));
+        model.addAttribute("services", serviceManagementService.listForProvider(providerId));
+        model.addAttribute("timeslots", bookingService.listAvailableTimeslots(providerId));
+        model.addAttribute("pets", customerService.getProfile(customerId).pets());
+        return "customer/book-service";
+    }
+
+    @PostMapping("/providers/{providerId}/book")
+    public String bookService(HttpSession session, @PathVariable Long providerId,
+                              @RequestParam Long petId, @Valid BookingRequest request,
+                              RedirectAttributes redirectAttributes) {
+        Long customerId = UiSession.requireId(session, "customer");
+        try {
+            bookingService.book(customerId, petId, request);
+        } catch (ConflictException | NotFoundException | BadRequestException e) {
+            // e.g. the timeslot was taken by someone else in the meantime
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/customer/providers/" + providerId + "/book";
+        }
+        return "redirect:/customer/dashboard";
     }
 
     @GetMapping("/profile")
@@ -85,13 +126,6 @@ public class CustomerUiController {
         return "customer/add-pet";
     }
 
-    @PostMapping("/add-pet")
-    public String addPet(HttpSession session, @Valid PetRegistrationRequest request, @SessionAttribute("loggedInCustomer") Customer customer) {
-        petService.register(customer, request);
-        return "redirect:/customer/profile";
-    }
-
-
     @GetMapping("/pets/{petId}/profile")
     public String petProfile(HttpSession session, @PathVariable Long petId, Model model) {
         Long customerId = UiSession.requireId(session, "customer");
@@ -113,14 +147,6 @@ public class CustomerUiController {
         return "redirect:/customer/pets/" + petId + "/profile";
     }
 
-    @PostMapping("/pets/{petId}/delete")
-    public String deletePet(HttpSession session, @PathVariable Long petId) {
-    Long customerId = UiSession.requireId(session, "customer");
-    petService.delete(customerId, petId);
-    return "redirect:/customer/profile";
-    }
-
-
     @PostMapping("/bookings/{bookingId}/cancel")
     public String cancelBooking(HttpSession session, @PathVariable Long bookingId) {
         Long customerId = UiSession.requireId(session, "customer");
@@ -132,7 +158,7 @@ public class CustomerUiController {
     public String showReviewForm(HttpSession session, @PathVariable Long bookingId, Model model) {
         Long customerId = UiSession.requireId(session, "customer");
         BookingServiceResponse booking = bookingService.getForCustomer(customerId, bookingId);
-        // check if the service is both completed and unreviewed
+        // Only completed, not-yet-reviewed bookings can be reviewed.
         if (!"COMPLETED".equalsIgnoreCase(booking.status()) || booking.reviewed()) {
             return "redirect:/customer/dashboard";
         }
@@ -147,15 +173,18 @@ public class CustomerUiController {
         return "redirect:/customer/dashboard";
     }
 
-    @GetMapping("/providers/{providerId}")
-    public String viewProvider(HttpSession session, @PathVariable Long providerId, Model model) {
-        UiSession.requireId(session, "customer");
-        Provider provider = providerService.getProviderById(providerId);
-        List<Review> reviews = reviewRepository.findByProviderIdWithReplies(providerId);
-        model.addAttribute("provider", provider);
-        model.addAttribute("reviews", reviews);
-        return "provider/provider";
+    @PostMapping("/pets/{petId}/delete")
+    public String deletePet(HttpSession session, @PathVariable Long petId) {
+        Long customerId = UiSession.requireId(session, "customer");
+        petService.delete(customerId, petId);
+        return "redirect:/customer/profile";
     }
 
+    @PostMapping("/add-pet")
+    public String addPet(HttpSession session, @Valid PetRegistrationRequest request) {
+        Long customerId = UiSession.requireId(session, "customer");
+        petService.register(customerService.findCustomer(customerId), request);
+        return "redirect:/customer/profile";
+    }
 
 }
