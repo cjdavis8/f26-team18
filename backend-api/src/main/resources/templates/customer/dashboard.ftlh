@@ -68,12 +68,9 @@
         <#else>
           <p class="text-muted">You have no completed bookings.</p>
         </#if>
-                       
+
         <p style="font-size: xx-large; text-align: center; font-weight: bold;">Find Services</p>
 
-
-        
-        
         <!-- PROVIDERS -->
         <div class="row g-4 my-3">
           <#if providers?has_content>
@@ -87,7 +84,8 @@
                       <#if provider.businessName?has_content>${provider.businessName} &bull; </#if>${provider.location!'Location unavailable'}
                     </p>
                     <p class="small mb-3">${provider.aboutMe!'Professional pet care provider ready to help your furry friend!'}</p>
-                    <a href="/customer/providers/${provider.id?c}" class="btn btn-sm btn-success">View Provider</a>
+                    <a href="/customer/providers/${provider.id?c}" class="btn btn-sm btn-outline-success">View Provider</a>
+                    <a href="/customer/providers/${provider.id?c}/book" class="btn btn-sm btn-success">Book Service</a>
                   </div>
                 </div>
               </div>
@@ -98,6 +96,7 @@
             </div>
           </#if>
         </div>
+
 
 
 <!--/body-->
