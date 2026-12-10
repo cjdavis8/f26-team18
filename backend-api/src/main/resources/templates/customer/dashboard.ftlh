@@ -58,7 +58,7 @@
                 </div>
                 <div style="display: flex; gap: 1rem; margin-top: 1rem;">
                     <#if booking.reviewed()>
-                        <button class="btn btn-light" disabled>Review Submitted</button>
+                        <a class="btn btn-light" href="/customer/bookings/${booking.id()?c}/review">View / Edit Review</a>
                     <#else>
                         <a class="btn btn-success" href="/customer/bookings/${booking.id()?c}/review">Leave a Review</a>
                     </#if>

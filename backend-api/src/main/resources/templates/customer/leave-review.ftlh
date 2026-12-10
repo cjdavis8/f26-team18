@@ -13,7 +13,7 @@
         <div class="container" style="max-width: 800px; max-height:fit-content;">
         <div class="card" style="padding:1rem">
 
-            <form action="/customer/bookings/${booking.id()?c}/review" method="post">
+            <form action="/customer/bookings/${booking.id()?c}/review<#if editing>/edit</#if>" method="post">
 
                 <div class="mb-3">
                     <label for="rating">Rating</label>
@@ -28,15 +28,26 @@
                 </div>
                 <div class="mb-3">
                     <label for="comments">Comments (optional)</label>
-                    <textarea id="comments" name="comments" rows="5" maxlength="2000" style="width: 100%;"></textarea>
+                    <textarea id="comments" name="comments" rows="5" maxlength="2000" style="width: 100%;"><#if editing>${review.comment!""}</#if></textarea>
                 </div>
                     <!-- Submit / cancel Buttons -->
                 <div class="mb-3">
-                    <button class="btn btn-primary" type="submit">Submit Review</button>
+                    <button class="btn btn-primary" type="submit">${editing?then("Save Changes", "Submit Review")}</button>
                     <a class="btn btn-outline" href="/customer/dashboard">Cancel</a>
                 </div>
 
             </form>
+
+            <#if editing && review.replies?? && review.replies?has_content>
+              <div class="mt-3 ps-3 border-start border-success bg-light p-2 rounded">
+                <#list review.replies as reply>
+                  <div class="small">
+                    <strong class="text-success">Response from ${booking.providerName()}:</strong>
+                    <p class="mb-0 text-muted">${reply.comment!""}</p>
+                  </div>
+                </#list>
+              </div>
+            </#if>
             </div>
         </div>
     </section>

@@ -68,10 +68,32 @@ public class ReviewService {
         review.setComment(request.comments());
         review.setReviewDate(LocalDateTime.now());
         Review saved = reviewRepository.save(review);
-        // service_bookings owns the FK to the review, so link it after the review has an id.
+
         booking.setReview(saved);
         bookingRepository.save(booking);
         return ReviewResponse.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public Review getForBooking(Long customerId, Long bookingId) {
+        return findOwnedReview(customerId, bookingId);
+    }
+
+    @Transactional
+    public ReviewResponse update(Long customerId, Long bookingId, ReviewRequest request) {
+        Review review = findOwnedReview(customerId, bookingId);
+        review.setRating(request.rating());
+        review.setComment(request.comments());
+        return ReviewResponse.from(reviewRepository.save(review));
+    }
+
+    private Review findOwnedReview(Long customerId, Long bookingId) {
+        ServiceBooking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Service booking " + bookingId + " was not found."));
+        if (!booking.getCustomer().getId().equals(customerId) || booking.getReview() == null) {
+            throw new NotFoundException("No review was found for booking " + bookingId + ".");
+        }
+        return booking.getReview();
     }
 
     @Transactional(readOnly = true)
