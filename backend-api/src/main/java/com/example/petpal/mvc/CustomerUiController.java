@@ -157,11 +157,15 @@ public class CustomerUiController {
     public String showReviewForm(HttpSession session, @PathVariable Long bookingId, Model model) {
         Long customerId = UiSession.requireId(session, "customer");
         BookingServiceResponse booking = bookingService.getForCustomer(customerId, bookingId);
-        // Only completed, not-yet-reviewed bookings can be reviewed.
-        if (!"COMPLETED".equalsIgnoreCase(booking.status()) || booking.reviewed()) {
+
+        if (!"COMPLETED".equalsIgnoreCase(booking.status())) {
             return "redirect:/customer/dashboard";
         }
         model.addAttribute("booking", booking);
+
+        if (booking.reviewed()) {
+            model.addAttribute("review", reviewService.getForBooking(customerId, bookingId));
+        }
         return "customer/leave-review";
     }
 
