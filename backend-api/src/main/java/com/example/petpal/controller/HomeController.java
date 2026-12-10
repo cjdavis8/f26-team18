@@ -7,8 +7,7 @@ import com.example.petpal.repository.ProviderRepository;
 import com.example.petpal.repository.ReviewRepository;
 import com.example.petpal.service.*;
 import com.example.petpal.mvc.*;
-import com.example.petpal.dto.CustomerRegistrationRequest;
-import com.example.petpal.dto.CustomerResponse;
+import com.example.petpal.dto.*;
 import com.example.petpal.entity.*;
 
 import jakarta.servlet.http.HttpSession; // Use javax.servlet.http.HttpSession if on Spring Boot 2.x
@@ -17,6 +16,8 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.ArrayList;
 import java.util.List;
 
 @Controller
@@ -55,12 +57,52 @@ public class HomeController {
     }
 
     @PostMapping("/customer/register")
-    public String createCustomer(@Valid CustomerRegistrationRequest request, HttpSession session) {
-        CustomerResponse customer = customerService.register(request);
-        session.setAttribute("userId", customer.id());
-        session.setAttribute("userRole", "customer");
-        session.setAttribute("loggedInCustomer", customer);
-        return "redirect:/customer/dashboard";
+    public String createCustomer(@Valid CustomerRegistrationRequest request, BindingResult bindingResult,
+                                 @RequestParam(required = false) List<String> petName,
+                                 @RequestParam(required = false) List<String> breed,
+                                 @RequestParam(required = false) List<String> age,
+                                 @RequestParam(required = false) List<String> weight,
+                                 HttpSession session, RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            FieldError fe = bindingResult.getFieldError();
+            String message = fe == null ? "Please check the form and try again."
+                    : fe.getField() + ": " + fe.getDefaultMessage();
+            redirectAttributes.addFlashAttribute("error", message);
+            return "redirect:/customer/register";
+        }
+        try {
+            List<PetDetails> pets = readPets(petName, breed, age, weight);
+            CustomerResponse customer = customerService.registerWithPets(request, pets);
+            session.setAttribute("userId", customer.id());
+            session.setAttribute("userRole", "customer");
+            session.setAttribute("loggedInCustomer", customer);
+            return "redirect:/customer/dashboard";
+        } catch (ConflictException | BadRequestException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/customer/register";
+        }
+    }
+
+    private List<PetDetails> readPets(List<String> names, List<String> breeds,
+                                      List<String> ages, List<String> weights) {
+        int count = names == null ? 0 : names.size();
+        if (count == 0) {
+            return List.of();
+        }
+        if (breeds == null || ages == null || weights == null
+                || breeds.size() != count || ages.size() != count || weights.size() != count) {
+            throw new BadRequestException("Please fill in every field for each pet.");
+        }
+        List<PetDetails> pets = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            try {
+                pets.add(new PetDetails(names.get(i), breeds.get(i),
+                        Integer.parseInt(ages.get(i).trim()), Integer.parseInt(weights.get(i).trim())));
+            } catch (NumberFormatException e) {
+                throw new BadRequestException("Pet " + (i + 1) + ": age and weight must be whole numbers.");
+            }
+        }
+        return pets;
     }
     /** 
     @GetMapping("/customer/dashboard")
