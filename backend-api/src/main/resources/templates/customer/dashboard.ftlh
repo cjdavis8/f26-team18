@@ -73,24 +73,30 @@
 
 
         
-        <div class = "ad-container">
-            <div class="ad-block" onclick="location.href='browse-providers.html'">
-                <img src="https://i.imgur.com/BL3Dilp.png" alt="Petpal Walking Ad" class="ad-image-1">
-                <h3>Walking</h3>
-                <p> Want your animal walked on certain days? Find the right person!</p>
+        
+        <!-- PROVIDERS -->
+        <div class="row g-4 my-3">
+          <#if providers?has_content>
+            <#list providers as provider>
+              <div class="col-md-6">
+                <div class="card p-3 shadow-sm d-flex flex-row align-items-center">
+                  <img src="${provider.pfpImageUrl!'https://i.imgur.com/WQewwZe.png'}" alt="${provider.name!'Provider'}" class="rounded-circle me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                  <div>
+                    <h3 class="h5 mb-1">${provider.name!''}</h3>
+                    <p class="text-muted small mb-2">
+                      <#if provider.businessName?has_content>${provider.businessName} &bull; </#if>${provider.location!'Location unavailable'}
+                    </p>
+                    <p class="small mb-3">${provider.aboutMe!'Professional pet care provider ready to help your furry friend!'}</p>
+                    <a href="/customer/providers/${provider.id?c}" class="btn btn-sm btn-success">View Provider</a>
+                  </div>
+                </div>
+              </div>
+            </#list>
+          <#else>
+            <div class="col-12 text-center text-muted py-4">
+              <p>No providers are currently registered. Check back soon!</p>
             </div>
-
-            <div class="ad-block" onclick="location.href='browse-providers.html'">
-                <img src="https://i.imgur.com/r3zpJkH.png" alt="Petpal Grooming Ad" class="ad-image-2" >
-                <h3>Grooming</h3>
-                <p> Keep your pet looking their best with our professional grooming services!</p>
-            </div>
-
-            <div class="ad-block" onclick="location.href='browse-providers.html'">
-                <img src="https://i.imgur.com/npqK2tT.png" alt="Petpal Training Ad" class="ad-image-2" >
-                <h3>Training</h3>
-                <p> Help your pet learn new tricks and behaviors with our professional training services!</p>
-            </div>
+          </#if>
         </div>
 
 

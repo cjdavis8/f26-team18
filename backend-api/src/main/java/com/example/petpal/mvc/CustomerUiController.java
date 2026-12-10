@@ -4,6 +4,7 @@ package com.example.petpal.mvc;
 import com.example.petpal.dto.*;
 import com.example.petpal.repository.*;
 import com.example.petpal.entity.*;
+import com.example.petpal.model.*;
 import com.example.petpal.service.*;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -24,18 +25,24 @@ public class CustomerUiController {
     private final BookingService bookingService;
     private final CustomerRepository customerRepository;
     private final ReviewService reviewService;
+    private final ReviewRepository reviewRepository;
+    private final ProviderService providerService;
 
     public CustomerUiController(
             CustomerService customerService,
             PetService petService,
             BookingService bookingService,
             ReviewService reviewService,
-            CustomerRepository customerRepository) {
+            ReviewRepository reviewRepository,
+            CustomerRepository customerRepository,
+            ProviderService providerService) {
         this.customerService = customerService;
         this.petService = petService;
         this.bookingService = bookingService;
         this.reviewService = reviewService;
+        this.reviewRepository = reviewRepository;
         this.customerRepository = customerRepository;
+        this.providerService = providerService;
     }
 
 
@@ -140,6 +147,15 @@ public class CustomerUiController {
         return "redirect:/customer/dashboard";
     }
 
+    @GetMapping("/providers/{providerId}")
+    public String viewProvider(HttpSession session, @PathVariable Long providerId, Model model) {
+        UiSession.requireId(session, "customer");
+        Provider provider = providerService.getProviderById(providerId);
+        List<Review> reviews = reviewRepository.findByProviderIdWithReplies(providerId);
+        model.addAttribute("provider", provider);
+        model.addAttribute("reviews", reviews);
+        return "provider/provider";
+    }
 
 
 }
