@@ -1,6 +1,8 @@
 package com.example.petpal.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -31,14 +33,14 @@ public class Pet {
     @Column(nullable = false, length = 100)
     private String breed;
 
-    @NotBlank
-    @Size(max = 20)
-    @Column(nullable = false, length=100)
+    @Min(0)
+    @Max(100)
+    @Column(nullable = false)
     private int age;
 
-    @NotBlank
-    @Size(max = 20)
-    @Column(nullable = false, length=100)
+    @Min(1)
+    @Max(2000)
+    @Column(nullable = false)
     private int weight;
 
     public Pet() {
