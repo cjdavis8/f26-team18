@@ -28,33 +28,36 @@
                             <input type="password" id="password" name="password" placeholder="••••••••" required>
                         </div>
 
-                        <!-- Pet Information -->
+                         <!-- Pet Information -->
                         <h3>Pet Information</h3>
-                            <div id="container">
-                                <div class="form-group">
-                                    <label for="petName">Pet's Name</label><br>
-                                    <input type="text" id="petName" name="petName" placeholder="Tachanka" required>
-                                </div>
-                                
-                                
-                                <div class="form-group">
-                                    <label for="breed">Pet's Breed</label><br>
-                                    <input type="text" id="breed" name = "breed" placeholder="Newfoundland" required>
-                                </div>
-                                
-                                <div class="form-group">
-                                    <label for="age">Age</label><br>
-                                    <input type="text" id="age" name="age" placeholder="7" required>
-                                </div>
-                                
-                                <div class="form-group">
-                                    <label for="weight">Weight</label><br>
-                                    <input type="text" id="weight" name="weight" placeholder="150" required>
-                                </div>
+                            <div id="petList">
+                                <div class="pet-entry">
+                                    <h4 class="pet-entry-title" style="font-size: 1.1rem;">Pet 1</h4>
 
-                                <div class="form-group">
-                                    <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 1rem">Add Another Pet</button>
+                                    <div class="form-group">
+                                        <label>Pet's Name</label><br>
+                                        <input type="text" name="petName" placeholder="Tachanka" maxlength="100" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Pet's Breed</label><br>
+                                        <input type="text" name="breed" placeholder="Newfoundland" maxlength="100" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Age</label><br>
+                                        <input type="number" name="age" placeholder="7" min="0" max="100" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Weight (lbs)</label><br>
+                                        <input type="number" name="weight" placeholder="150" min="1" max="2000" required>
+                                    </div>
                                 </div>
+                            </div>
+
+                            <div class="form-group">
+                                <button type="button" id="addPetBtn" class="btn btn-secondary btn-sm" style="margin-top: 1rem">Add Another Pet</button>
                             </div>
 
                         <!-- Terms -->
@@ -85,15 +88,3 @@
         </div>
     </section>
 </@l.layout>
-
-<script>
-    function registerCustomer() {
-      const form = document.getElementById('customerForm');
-      if (form.checkValidity()) {
-        // Navigate to customer profile route
-        window.location.href = '/customer/profile';
-      } else {
-        alert('Please fill in all required fields');
-      }
-    }
-</script>
