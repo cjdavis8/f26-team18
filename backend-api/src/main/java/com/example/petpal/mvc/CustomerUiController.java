@@ -172,6 +172,13 @@ public class CustomerUiController {
         return "redirect:/customer/dashboard";
     }
 
+    @PostMapping("/bookings/{bookingId}/review/edit")
+    public String editReview(HttpSession session, @PathVariable Long bookingId, @Valid ReviewRequest request) {
+        Long customerId = UiSession.requireId(session, "customer");
+        reviewService.update(customerId, bookingId, request);
+        return "redirect:/customer/dashboard";
+    }
+
     @PostMapping("/pets/{petId}/delete")
     public String deletePet(HttpSession session, @PathVariable Long petId) {
         Long customerId = UiSession.requireId(session, "customer");
