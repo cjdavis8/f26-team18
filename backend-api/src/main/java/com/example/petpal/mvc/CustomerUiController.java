@@ -53,7 +53,7 @@ public class CustomerUiController {
         model.addAttribute("bookings", bookingService.listForCustomer(customerId));
         model.addAttribute("upcomingBookings", bookingService.listUpcomingForCustomer(customerId));
         model.addAttribute("completedBookings", bookingService.listPastForCustomer(customerId));
-        //model.addAttribute("bookings", List.of());    // testing purposes
+        model.addAttribute("providers", providerService.getAllProviders());
         return "customer/dashboard";
     }
 
@@ -152,7 +152,7 @@ public class CustomerUiController {
         UiSession.requireId(session, "customer");
         Provider provider = providerService.getProviderById(providerId);
         List<Review> reviews = reviewRepository.findByProviderIdWithReplies(providerId);
-        model.addAttribute("providers", provider);
+        model.addAttribute("provider", provider);
         model.addAttribute("reviews", reviews);
         return "provider/provider";
     }
