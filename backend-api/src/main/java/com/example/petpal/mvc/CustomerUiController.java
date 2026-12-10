@@ -162,6 +162,7 @@ public class CustomerUiController {
             return "redirect:/customer/dashboard";
         }
         model.addAttribute("booking", booking);
+        model.addAttribute("editing", booking.reviewed());
 
         if (booking.reviewed()) {
             model.addAttribute("review", reviewService.getForBooking(customerId, bookingId));
