@@ -1,105 +1,85 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PetPal - Provider Appointments</title>
-    <!-- LINK TO CSS -->
-    <link rel="stylesheet" href="../style.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-</head>
+<#import "../layout.ftlh" as layout/>
 
-<!-- HEADER -->
-<header class="site-header">
-  <!-- LEFT: BUTTONS -->
-  <div class="header-left">
-    <a href="../homepage.html"><button class="header-button">Home</button></a>
-    <a href="appointments.html"><button class="header-button">Appointments</button></a>
-    <a href="dashboard.html"><button class="header-button">Dashboard</button></a>
-    <button class="header-button">Help</button>
-  </div>
-  <!-- CENTER: LOGO AND RETURN TO HOMEPAGE -->
-  <div class="header-center">
-    <a href="../homepage.html"><img src="../images/petpallogo.png" alt="PetPal Header Logo" class="logo"></a>
-  </div>
-  <!-- RIGHT: LOGOUT -->
-  <div class="header-right">
-    <a href="../login.html"><button class="header-button">Logout</button></a>
-  </div>
-</header>
-<!-- END OF HEADER -->
+<@layout.layout title="Provider Appointments - PetPal">
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h3 mb-1">Lined-Up Appointments</h1>
+                <p class="text-muted mb-0">
+                    Provider: ${provider.name!provider.email!"Service Provider"}
+                </p>
+            </div>
+            <a href="/provider/dashboard" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
 
-<body style="background-color: #cfe8cf">
-    <section class="section" style="padding: 2rem;">
-        <div class="container" style="max-width: 900px;">
+        <#if message??>
+            <div class="alert alert-success" role="alert">${message}</div>
+        </#if>
+        <#if error??>
+            <div class="alert alert-danger" role="alert">${error}</div>
+        </#if>
+
+        <#if appointments?size == 0>
             <div class="card">
-                <div class="card-content" style="padding: 2rem;">
-                    <h2 class="text-center mb-2" style="font-weight: 700; font-size: 1.8rem; margin-top:1rem">Upcoming Appointments</h2>
-                    <p class="text-center text-muted mb-4">Manage your scheduled pet care bookings and client requests</p>
-
-                    <!-- Appointments Table -->
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Client & Pet</th>
-                                    <th>Service</th>
-                                    <th>Date & Time</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <!-- Appointment 1 -->
-                                <tr>
-                                    <td>
-                                        <strong>Corina PB</strong><br>
-                                        <small class="text-muted">Pet: Tachanka (Newfoundland)</small>
-                                    </td>
-                                    <td>Pet Grooming</td>
-                                    <td>
-                                        Nov 9, 2026<br>
-                                        <small class="text-muted">10:00 AM - 12:00 PM</small>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-success">Confirmed</span>
-                                    </td>
-                                    <td>
-                                        <button class="btn btn-sm btn-outline-primary mb-1">Details</button>
-                                        <button class="btn btn-sm btn-outline-success mb-1">Complete</button>
-                                    </td>
-                                </tr>
-
-                                <!-- Appointment 2 -->
-                                <tr>
-                                    <td>
-                                        <strong>Michael Scott</strong><br>
-                                        <small class="text-muted">Pet: Banjo (Golden Retriever)</small>
-                                    </td>
-                                    <td>Dog Walking</td>
-                                    <td>
-                                        Nov 10, 2026<br>
-                                        <small class="text-muted">2:00 PM - 3:00 PM</small>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-warning text-dark">Pending</span>
-                                    </td>
-                                    <td>
-                                        <button class="btn btn-sm btn-outline-primary mb-1">Details</button>
-                                        <button class="btn btn-sm btn-success mb-1">Accept</button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Quick Navigation back to Dashboard -->
-                    <div class="text-center mt-4">
-                        <a href="dashboard.html" style="color: var(--primary-color); font-weight: 600; text-decoration: none;">&larr; Back to Provider Dashboard</a>
-                    </div>
+                <div class="card-body text-center py-5">
+                    <p class="mb-0 text-muted">No appointments are lined up for your services yet.</p>
                 </div>
             </div>
-        </div>
-    </section>
-</body>
-</html>
+        <#else>
+            <div class="card shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Service</th>
+                                <th>Pet</th>
+                                <th>Customer</th>
+                                <th>Timeslot</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <#list appointments as appt>
+                                <tr>
+                                    <td>${appt.id()}</td>
+                                    <td>${appt.serviceName()!appt.serviceEntityId()!""}</td>
+                                    <td>${appt.petName()!appt.petId()!""}</td>
+                                    <td>${appt.customerName()!appt.customerId()!""}</td>
+                                    <td>
+                                        <#if appt.startTime()??>
+                                            ${appt.startTime()}
+                                            <#if appt.endTime()??> &ndash; ${appt.endTime()}</#if>
+                                        <#else>
+                                            <span class="text-muted">No timeslot</span>
+                                        </#if>
+                                    </td>
+                                    <td>
+                                        <#assign statusVal = (appt.status()!"")?upper_case>
+                                        <#if statusVal == "BOOKED">
+                                            <span class="badge bg-primary">${statusVal}</span>
+                                        <#elseif statusVal == "COMPLETED">
+                                            <span class="badge bg-success">${statusVal}</span>
+                                        <#elseif statusVal == "CANCELLED">
+                                            <span class="badge bg-secondary">${statusVal}</span>
+                                        <#else>
+                                            <span class="badge bg-info text-dark">${statusVal}</span>
+                                        </#if>
+                                    </td>
+                                    <td class="text-end">
+                                        <#if statusVal == "BOOKED">
+                                            <form action="/provider/appointments/${appt.id()}/complete" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-success">Complete</button>
+                                            </form>
+                                        </#if>
+                                    </td>
+                                </tr>
+                            </#list>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </#if>
+    </div>
+</@layout.layout>

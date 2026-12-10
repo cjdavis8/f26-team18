@@ -3,6 +3,19 @@
 <@l.layout title="PetPal - ${(provider.firstName)! 'Provider'} Profile">
 <!-- BODY -->
 <div class="container my-4">
+  <#if message?? && message?has_content>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      ${message}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  </#if>
+  <#if error?? && error?has_content>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      ${error}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  </#if>
+
   <main class="profile-body row">
     
     <!-- LEFT SIDE: PERSONAL DETAILS -->
@@ -79,55 +92,6 @@
         </ul>
       </div>
       
-      <section id="schedule-section" class="profile-content card p-3">
-        <h2>Schedule Appointment</h2>
-        <form id="appointmentForm">
-          <!-- Client Details -->
-          <div class="mb-3">
-            <label for="name" class="form-label">Your Name:</label>
-            <input type="text" id="name" name="name" class="form-control" placeholder="Jane Doe" required>
-          </div>
-          
-          <div class="mb-3">
-            <label for="email" class="form-label">Email Address:</label>
-            <input type="email" id="email" name="email" class="form-control" placeholder="jane@example.com" required>
-          </div>
-
-          <!-- Service Selection -->
-          <div class="mb-3">
-            <label for="service" class="form-label">Select Service:</label>
-            <select id="service" name="service" class="form-select" required>
-              <option value="" disabled selected>Choose a service...</option>
-              <#if provider.servicesOffered??>
-                <#list provider.servicesOffered as serviceKey, isOffered>
-                  <#if isOffered>
-                    <option value="${serviceKey}">${serviceKey?replace('_', ' ')?capitalize}</option>
-                  </#if>
-                </#list>
-              </#if>
-            </select>
-          </div>
-
-          <!-- Preferred Date & Time -->
-          <div class="mb-3">
-            <label for="date" class="form-label">Preferred Date:</label>
-            <input type="date" id="date" name="date" class="form-control" required>
-          </div>
-
-          <div class="mb-3">
-            <label for="time" class="form-label">Preferred Time:</label>
-            <input type="time" id="time" name="time" class="form-control" required>
-          </div>
-
-          <!-- Additional Pet Details -->
-          <div class="mb-3">
-            <label for="notes" class="form-label">Pet Name & Special Instructions:</label>
-            <textarea id="notes" name="notes" class="form-control" rows="2" placeholder="e.g., Max (Golden Retriever), needs gentle shampoo"></textarea>
-          </div>
-
-          <button type="submit" class="btn btn-success w-100">Submit Request</button>
-        </form>
-      </section>
     </aside>
 
     <!-- Right Side: DESCRIPTIONS -->
@@ -163,7 +127,7 @@
             <div class="review-header d-flex justify-content-between align-items-center">
               <strong>
                 <#if review.customer??>
-                  ${review.customer.firstName! 'Valued'} ${review.customer.lastName! 'Client'}
+${review.customer.firstName! 'Valued'} ${review.customer.lastName! 'Client'}
                 <#else>
                   Anonymous Client
                 </#if>
@@ -172,22 +136,60 @@
                 <#list 1..(review.rating!5) as _>★</#list>
               </span>
             </div>
-            
+
             <p class="review-text mt-2 mb-1">"${review.comment! ''}"</p>
-            
+
             <#if review.reviewDate??>
               <span class="review-date text-muted small">Reviewed on ${review.reviewDate!''}</span>
             </#if>
 
-            <!-- Display Provider Replies if they exist -->
-            <#if review.replies?? && review.replies?has_content>
-              <div class="mt-3 ps-3 border-start border-success bg-light p-2 rounded">
-                <#list review.replies as reply>
-                  <div class="small">
-                    <strong class="text-success">Response from Provider:</strong> 
-                    <p class="mb-0 text-muted">${reply.comment! ''}</p>
+            <!-- Display Provider Replies if they exist (or dynamically when added) -->
+            <#assign hasReplies = (review.replies?? && review.replies?has_content)>
+            <div id="replies-for-${review.id}" class="mt-3 <#if !hasReplies>d-none</#if>">
+              <div class="ps-3 border-start border-success bg-light p-2 rounded">
+                <#if hasReplies>
+                  <#list review.replies as reply>
+                    <div class="small <#if reply?has_next>mb-2 pb-2 border-bottom</#if>">
+                      <strong class="text-success">Response from Provider:</strong>
+                      <p class="mb-0 text-muted">${reply.comment! ''}</p>
+                    </div>
+                  </#list>
+                </#if>
+              </div>
+            </div>
+
+            <!-- Provider Reply (only visible to the logged-in provider who owns this profile) -->
+            <#if isOwner?? && isOwner>
+              <div class="mt-3 pt-2 border-top">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-success"
+                  onclick="toggleReplyForm(${review.id})"
+                >
+                  Reply to Review
+                </button>
+
+                <form
+                  id="reply-form-${review.id}"
+                  onsubmit="submitReviewReply(event, ${review.id})"
+                  class="d-none mt-2"
+                >
+                  <label for="reply-comment-${review.id}" class="form-label small fw-semibold mb-1">
+                    Reply to Review
+                  </label>
+                  <div id="reply-error-${review.id}" class="alert alert-danger py-1 px-2 small d-none mb-2"></div>
+                  <div class="input-group input-group-sm">
+                    <textarea
+                      id="reply-comment-${review.id}"
+                      name="comment"
+                      rows="2"
+                      class="form-control"
+                      placeholder="Write your reply..."
+                      required
+                    ></textarea>
+                    <button type="submit" class="btn btn-success">Post Reply</button>
                   </div>
-                </#list>
+                </form>
               </div>
             </#if>
           </div>
@@ -201,4 +203,71 @@
   </section>
 
 </div>
+
+<script>
+  function toggleReplyForm(reviewId) {
+    const form = document.getElementById('reply-form-' + reviewId);
+    if (form) {
+      form.classList.toggle("d-none");
+    }
+  }
+
+  async function submitReviewReply(event, reviewId) {
+    event.preventDefault();
+
+    const textarea = document.getElementById('reply-comment-' + reviewId);
+    const errorEl = document.getElementById('reply-error-' + reviewId);
+    const comment = textarea.value.trim();
+
+    errorEl.classList.add("d-none");
+    errorEl.textContent = "";
+
+    if (!comment) {
+      errorEl.textContent = "Please enter a reply before posting.";
+      errorEl.classList.remove("d-none");
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/reviews/' + reviewId + '/replies', {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ comment: comment })
+      });
+
+      if (!response.ok) {
+        throw new Error("Request failed (" + response.status + ")");
+      }
+
+      const savedReply = await response.json();
+      const container = document.getElementById('replies-for-' + reviewId);
+      const box = container.querySelector(".border-start");
+
+      const replyDiv = document.createElement("div");
+      replyDiv.className = "small mb-1";
+
+      const label = document.createElement("strong");
+      label.className = "text-success";
+      label.textContent = "Response from Provider: ";
+
+      const text = document.createElement("p");
+      text.className = "mb-0 text-muted";
+      text.textContent = savedReply.comment || comment;
+
+      replyDiv.appendChild(label);
+      replyDiv.appendChild(text);
+      box.appendChild(replyDiv);
+      container.classList.remove("d-none");
+
+      textarea.value = "";
+      toggleReplyForm(reviewId);
+    } catch (err) {
+      errorEl.textContent = "Could not post reply. Please make sure you are logged in as this provider.";
+      errorEl.classList.remove("d-none");
+    }
+  }
+</script>
+
 </@l.layout>

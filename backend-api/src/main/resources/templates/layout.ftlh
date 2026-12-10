@@ -22,9 +22,9 @@
         <!-- LEFT: BUTTONS -->
         <div class="header-left">
             <a href="/"><button class="header-button">Home</button></a>
-            <button class="header-button">About</button>
+            <a href="/about"><button class="header-button">About</button></a>
             <a href="/services"><button class="header-button">Services</button></a>
-            <button class="header-button">Help</button>
+            <a href="/help"><button class="header-button">Help</button></a>
         </div>
         <!-- CENTER: LOGO -->
         <div class="header-center">
@@ -32,6 +32,11 @@
         </div>
         <div class="header-right">
             <#if Session["loggedInProvider"]?? || (isLoggedIn!false)>
+             <form action="/provider/dashboard" method="GET" style="display: inline;">
+             <button type="submit" class="header-button" style="background-color: #eee7e7; color: black;">Dashboard</button> </form>
+             <form action="/provider/appointments" method="GET" style="display: inline;">  
+             <button type="submit" class="header-button" style="background-color: #eee7e7; color: black;">Appointments</button>
+             </form>
                 <form action="/logout" method="POST" style="display: inline;">
                     <button type="submit" class="header-button" style="background-color: #d9534f; color: white;">Logout</button>
                 </form>
