@@ -20,7 +20,7 @@ import java.util.Optional;
 @Controller
 @RequestMapping("/customer")
 public class CustomerUiController {
-    
+
     private final CustomerService customerService;
     private final PetService petService;
     private final BookingService bookingService;
@@ -91,7 +91,6 @@ public class CustomerUiController {
         try {
             bookingService.book(customerId, petId, request);
         } catch (ConflictException | NotFoundException | BadRequestException e) {
-            // e.g. the timeslot was taken by someone else in the meantime
             redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/customer/providers/" + providerId + "/book";
         }

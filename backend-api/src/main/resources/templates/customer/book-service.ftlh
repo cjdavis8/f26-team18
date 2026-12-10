@@ -5,7 +5,7 @@
 <section class="section" style="background: #4c824c; padding:1rem; margin:2rem;">
       <div class="container">
         <h1 style="font-size: 2rem; font-weight: 700;">Book a Service</h1>
-        <p class="text-muted">with ${provider.name()}<#if provider.businessName?has_content> (${provider.businessName})</#if></p>
+        <p class="text-muted">with ${provider.name}<#if provider.businessName?has_content> (${provider.businessName})</#if></p>
       </div>
     </section>
 
